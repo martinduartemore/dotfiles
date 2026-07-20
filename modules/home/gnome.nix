@@ -1,5 +1,19 @@
-{ pkgs, lib, ... }:
+{
+  pkgs,
+  lib,
+  config,
+  ...
+}:
 lib.mkIf (!pkgs.stdenv.hostPlatform.isDarwin) {
+  home.packages = [ pkgs.gnomeExtensions.blur-my-shell ];
+
+  # GNOME Shell only discovers extensions under /usr/share/gnome-shell/extensions
+  # (apt-installed, e.g. ding/ubuntu-dock/tiling-assistant) or
+  # ~/.local/share/gnome-shell/extensions. A Nix-installed package alone sits
+  # in the profile and is invisible to the shell, so it must be symlinked in.
+  home.file."${config.xdg.dataHome}/gnome-shell/extensions/blur-my-shell@aunetx".source =
+    "${pkgs.gnomeExtensions.blur-my-shell}/share/gnome-shell/extensions/blur-my-shell@aunetx";
+
   dconf.settings = {
     "org/gnome/desktop/interface" = {
       accent-color = "slate";
@@ -35,6 +49,7 @@ lib.mkIf (!pkgs.stdenv.hostPlatform.isDarwin) {
         "ding@rastersoft.com"
         "ubuntu-dock@ubuntu.com"
         "tiling-assistant@ubuntu.com"
+        "blur-my-shell@aunetx"
       ];
       favorite-apps = [
         "org.gnome.Nautilus.desktop"
@@ -67,6 +82,15 @@ lib.mkIf (!pkgs.stdenv.hostPlatform.isDarwin) {
     "org/gnome/shell/extensions/tiling-assistant" = {
       focus-hint-color = "rgb(203,67,20)";
       tiling-popup-all-workspace = false;
+    };
+    "org/gnome/shell/extensions/blur-my-shell/applications" = {
+      blur = true;
+      # Matched against the window's WM_CLASS (get_wm_class()), not the
+      # .desktop id — confirmed via StartupWMClass in wezterm's .desktop file.
+      whitelist = [ "org.wezfurlong.wezterm" ];
+      # Without this, the extension makes the focused window opaque and hides
+      # the blur, only showing it once the window loses focus.
+      dynamic-opacity = false;
     };
 
     "org/gnome/settings-daemon/plugins/media-keys".custom-keybindings = [
