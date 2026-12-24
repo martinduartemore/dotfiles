@@ -1,4 +1,4 @@
-{ ... }:
+{ pkgs, ... }:
 {
   # hosts.yml holds the tokens and stays gh's own.
   programs.gh = {
@@ -6,7 +6,8 @@
     # git authenticates through osxkeychain, not gh.
     gitCredentialHelper.enable = false;
     settings = {
-      git_protocol = "https";
+      # Linux hosts get git keys over SSH (lent by Hive); macOS uses the keychain.
+      git_protocol = if pkgs.stdenv.hostPlatform.isDarwin then "https" else "ssh";
       prompt = "enabled";
       aliases.co = "pr checkout";
     };
